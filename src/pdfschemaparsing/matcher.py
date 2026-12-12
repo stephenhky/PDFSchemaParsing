@@ -92,6 +92,7 @@ def _compile_targets(
     *,
     strip_numbering: bool = True,
 ) -> list[_CompiledSectionTarget]:
+    """Compile section specifications into canonicalized candidates and regex patterns."""
     targets: list[_CompiledSectionTarget] = []
     for spec in specs:
         if spec.repeatable:
@@ -124,7 +125,15 @@ def _compile_targets(
 
 
 def compute_header_similarity(candidate_canon: str, target_canon: str) -> float:
-    """Compute similarity score in [0.0, 1.0] between two canonicalized header strings."""
+    """Compute similarity score in ``[0.0, 1.0]`` between two canonicalized header strings.
+
+    Args:
+        candidate_canon: Canonicalized candidate heading from the document.
+        target_canon: Canonicalized target title or alias from the schema.
+
+    Returns:
+        Similarity score between ``0.0`` and ``1.0``.
+    """
     if not candidate_canon or not target_canon:
         return 0.0
     if candidate_canon == target_canon:

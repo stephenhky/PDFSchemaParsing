@@ -62,7 +62,16 @@ _EXCESS_NEWLINES_RE = re.compile(r"\n{3,}")
 
 
 def normalize_unicode_and_whitespace(text: str, preserve_newlines: bool = True) -> str:
-    """Normalize unicode compatibility characters, strip invisible chars, and collapse whitespace."""
+    """Normalize unicode compatibility characters, strip invisible chars, and collapse whitespace.
+
+    Args:
+        text: Input string to normalize.
+        preserve_newlines: If ``True``, normalize horizontal whitespace per line while keeping
+            line breaks. If ``False``, collapse all whitespace into single spaces.
+
+    Returns:
+        Normalized text string.
+    """
     if not text:
         return ""
     # NFKC converts ligatures (ﬁ -> fi), fullwidth characters, and compatibility spaces
@@ -77,7 +86,14 @@ def normalize_unicode_and_whitespace(text: str, preserve_newlines: bool = True) 
 
 
 def strip_markdown_header_syntax(line: str) -> str:
-    """Remove Markdown heading markers (#, **, __, etc.) while preserving inner text."""
+    """Remove Markdown heading markers (``#``, ``**``, ``__``, etc.) while preserving inner text.
+
+    Args:
+        line: Raw or normalized single-line heading string.
+
+    Returns:
+        Heading text with Markdown formatting markers stripped.
+    """
     s = line.strip()
     s = _MD_ATX_PREFIX_RE.sub("", s)
     s = _MD_ATX_SUFFIX_RE.sub("", s)
@@ -101,11 +117,19 @@ def canonicalize_header(
 
     Transformations:
     1. Unicode NFKC + invisible character removal + whitespace collapse
-    2. Strip Markdown `#`, `**`, `__` wrappers and leading bullets
-    3. Optionally strip section numbering prefixes (`1.2.`, `II.`, `Section 1:`, etc.)
+    2. Strip Markdown ``#``, ``**``, ``__`` wrappers and leading bullets
+    3. Optionally strip section numbering prefixes (``1.2.``, ``II.``, ``Section 1:``, etc.)
     4. Casefold to lowercase
-    5. Normalize `&` <-> `and` if enabled
+    5. Normalize ``&`` <-> ``and`` if enabled
     6. Strip trailing colons/dashes/punctuation and collapse internal spaces
+
+    Args:
+        text: Candidate header or schema section title.
+        strip_numbering: Whether to remove leading section/chapter numbering prefixes.
+        normalize_ampersand: Whether to replace ``&`` with ``and``.
+
+    Returns:
+        Canonicalized lowercase string suitable for exact or fuzzy comparison.
     """
     s = normalize_unicode_and_whitespace(text, preserve_newlines=False)
     if not s:
@@ -142,7 +166,17 @@ def clean_inner_text(
     dehyphenate: bool = True,
     strip_inline_footnote_refs: bool = False,
 ) -> str:
-    """Clean extracted section inner text while preserving paragraph structure."""
+    """Clean extracted section inner text while preserving paragraph structure.
+
+    Args:
+        lines: Sequence of body text lines belonging to a section.
+        dehyphenate: Whether to rejoin hyphenated words split across line breaks.
+        strip_inline_footnote_refs: Whether to remove inline Markdown footnote markers
+            such as ``[^1]``.
+
+    Returns:
+        Cleaned body text with normalized whitespace and collapsed excessive blank lines.
+    """
     if not lines:
         return ""
     cleaned_lines = [normalize_unicode_and_whitespace(line, preserve_newlines=False) for line in lines]
