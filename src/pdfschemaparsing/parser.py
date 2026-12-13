@@ -34,6 +34,15 @@ class ParsedSection:
     subsections: list[ParsedSection] = field(default_factory=list)
 
     def to_dict(self, *, include_metadata: bool = True) -> dict[str, Any]:
+        """Convert the parsed section and its subsections into a dictionary.
+
+        Args:
+            include_metadata: Whether to include ``matched_header`` and always emit
+                the ``subsections`` list even when empty.
+
+        Returns:
+            Dictionary representation of the section.
+        """
         data: dict[str, Any] = {
             "title": self.title,
             "original_heading": (
@@ -137,6 +146,7 @@ class ParseResult:
             parts.append(self.preamble)
 
         def _render_sections(secs: list[ParsedSection], level: int) -> None:
+            """Recursively append Markdown headings and section bodies to ``parts``."""
             hashes = "#" * min(max(level, 1), 6)
             for sec in secs:
                 parts.append(f"{hashes} {sec.title}")
@@ -180,6 +190,12 @@ class SchemaParser:
         self,
         schema: DocumentSchema | Mapping[str, Any] | Sequence[Any] | str | Path,
     ) -> None:
+        """Initialize the parser with a document schema.
+
+        Args:
+            schema: A :class:`DocumentSchema` instance, dictionary, sequence of section
+                titles/specs, JSON string, or path to a JSON schema file.
+        """
         self.schema = DocumentSchema.from_any(schema)
 
     def parse_lines(
@@ -208,6 +224,7 @@ class SchemaParser:
         *,
         on_missing_required: str | None = None,
     ) -> None:
+        """Apply the configured policy (``raise``, ``warn``, or ``ignore``) for a missing required section."""
         policy = (on_missing_required or self.schema.on_missing_required).strip().lower()
         if policy in ("warning", "warnings"):
             policy = "warn"
@@ -231,6 +248,7 @@ class SchemaParser:
         is_top_level: bool = False,
         on_missing_required: str | None = None,
     ) -> tuple[list[ParsedSection], str | None]:
+        """Recursively segment ``lines`` into :class:`ParsedSection` objects for ``specs``."""
         matches = find_section_matches(
             lines=lines,
             specs=specs,

@@ -27,4 +27,5 @@ class TextLine:
 
     @property
     def is_blank(self) -> bool:
+        """Return ``True`` if the line contains no non-whitespace characters."""
         return not self.text or not self.text.strip()

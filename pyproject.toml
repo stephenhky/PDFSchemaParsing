@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf-schema-parsing"
-version = "0.0.1"
+version = "0.0.2"
 description = "Resilient schema-driven PDF and Markdown section parser"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -15,6 +15,10 @@ dependencies = []
 pdf = ["pypdf>=4.0"]
 pymupdf = ["pymupdf>=1.23"]
 dev = ["pytest>=7.0", "pymupdf>=1.23"]
+
+[project.urls]
+Documentation = "https://pdf-schema-parsing.readthedocs.io/"
+Repository = "https://github.com/stephenhky/PDFSchemaParsing"
 
 [tool.setuptools.packages.find]
 where = ["src"]

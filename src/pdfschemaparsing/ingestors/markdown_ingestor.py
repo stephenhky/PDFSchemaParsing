@@ -24,7 +24,7 @@ def ingest_markdown(source: str | Path) -> list[TextLine]:
     - ATX headings (`# Heading` through `###### Heading`)
     - Setext two-line headings (`Heading\\n=======` or `Heading\\n-------`)
     - Standalone bold headings (`**Heading**` or `__Heading__`)
-    - Code fence tracking (lines inside ``` fences are never marked as headings)
+    - Code fence tracking (lines inside triple-backtick fences are never marked as headings)
     """
     if isinstance(source, Path):
         raw_text = source.read_text(encoding="utf-8")

@@ -21,8 +21,21 @@ def test_y_tolerance_line_reconstruction_with_jitter() -> None:
     non_blank = [ln for ln in lines if not ln.is_blank]
     assert len(non_blank) == 2
     assert non_blank[0].text == "1. EXECUTIVE SUMMARY"
+    assert non_blank[0].raw_text == "1. EXECUTIVE SUMMARY"
     assert non_blank[0].is_bold is True
     assert non_blank[1].text == "Revenue grew by 25% in Q4."
+
+
+def test_reconstruct_lines_strips_span_boundary_spaces_in_raw_text() -> None:
+    spans = [
+        SpanFragment(text="I. ", x0=72.0, y0=80.0, font_size=14.0),
+        SpanFragment(text="EXECUTIVE ", x0=95.0, y0=81.7, font_size=14.0),
+        SpanFragment(text=" SUMMARY:", x0=185.0, y0=79.4, font_size=14.0),
+    ]
+    lines = reconstruct_lines_from_spans(spans, y_tolerance=3.5, page=1)
+    assert len(lines) == 1
+    assert lines[0].text == "I. EXECUTIVE SUMMARY:"
+    assert lines[0].raw_text == "I. EXECUTIVE SUMMARY:"
 
 
 def test_end_to_end_pdf_with_layout_shifts_and_running_headers(tmp_path: Path) -> None:

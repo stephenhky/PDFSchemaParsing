@@ -40,6 +40,11 @@ class Footnote:
     page: int = 1
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the footnote to a JSON-compatible dictionary.
+
+        Returns:
+            Dictionary with ``id``, ``content``, and ``page`` keys.
+        """
         return {
             "id": self.id,
             "content": self.content,
@@ -48,6 +53,7 @@ class Footnote:
 
 
 def _normalize_footnote_id(raw_id: str) -> str:
+    """Normalize a raw footnote marker by stripping whitespace and mapping superscript digits to ASCII."""
     return raw_id.strip().translate(_SUPERSCRIPT_MAP)
 
 
@@ -212,6 +218,7 @@ def mark_and_extract_pdf_page_footnotes(
     current_fn_page: int = non_blank[0].page
 
     def _flush_current() -> None:
+        """Finalize and append the currently accumulated footnote, if any."""
         nonlocal current_fn_id, current_fn_parts
         if current_fn_id is not None:
             footnotes.append(
@@ -299,6 +306,7 @@ def extract_footnotes_from_lines(lines: list[TextLine]) -> list[Footnote]:
     current_page: int = 1
 
     def _flush() -> None:
+        """Finalize and append the currently accumulated footnote, if any."""
         nonlocal current_id, current_parts
         if current_id is not None:
             footnotes.append(

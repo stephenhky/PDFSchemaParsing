@@ -45,6 +45,7 @@ class SectionSpec:
     subsections: list[SectionSpec] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        """Validate and normalize fields, auto-enable ``repeatable`` for placeholders, and coerce subsections."""
         if not isinstance(self.title, str) or not self.title.strip():
             raise SchemaValidationError("Each section must have a non-empty string 'title'.")
         self.title = self.title.strip()
@@ -75,7 +76,19 @@ class SectionSpec:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | str) -> SectionSpec:
-        """Create a SectionSpec from a dictionary or plain title string."""
+        """Create a :class:`SectionSpec` from a dictionary or plain title string.
+
+        Args:
+            data: Either a section title string or a mapping containing ``title``
+                (or ``name``/``header``) and optional ``aliases``, ``pattern``,
+                ``required``, ``repeatable``, and ``subsections`` keys.
+
+        Returns:
+            Validated :class:`SectionSpec` instance.
+
+        Raises:
+            SchemaValidationError: If ``data`` is not a dict/str or lacks a title.
+        """
         if isinstance(data, str):
             return cls(title=data)
         if not isinstance(data, Mapping):
@@ -142,6 +155,7 @@ class DocumentSchema:
     strip_running_headers: bool = True
 
     def __post_init__(self) -> None:
+        """Validate schema options and coerce section entries into :class:`SectionSpec` objects."""
         if not self.sections:
             raise SchemaValidationError("DocumentSchema requires at least one section.")
         normalized_sections: list[SectionSpec] = []
@@ -175,7 +189,20 @@ class DocumentSchema:
         cls,
         source: DocumentSchema | Mapping[str, Any] | Sequence[Any] | str | Path,
     ) -> DocumentSchema:
-        """Load a DocumentSchema from an instance, dict, list of sections, JSON string, or file path."""
+        """Load a :class:`DocumentSchema` from an instance, dict, list, JSON string, or file path.
+
+        Args:
+            source: Schema specification in any supported format: an existing
+                :class:`DocumentSchema`, a full config dictionary (with a ``sections`` key),
+                a shorthand ``{title: [aliases]}`` mapping, a sequence of section specs/titles,
+                a JSON string, or a path to a JSON file.
+
+        Returns:
+            Validated :class:`DocumentSchema` instance.
+
+        Raises:
+            SchemaValidationError: If ``source`` cannot be parsed or fails validation.
+        """
         if isinstance(source, cls):
             return source
 

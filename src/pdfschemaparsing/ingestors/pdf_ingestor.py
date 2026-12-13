@@ -109,7 +109,7 @@ def reconstruct_lines_from_spans(
                 if parts and parts[-1].endswith(piece):
                     continue
             parts.append(piece)
-            raw_parts.append(s.text.strip("\r\n"))
+            raw_parts.append(s.text.strip())
             prev_x1 = s.x1 if s.x1 > s.x0 else s.x0 + len(piece) * 4.0
 
         line_text = normalize_unicode_and_whitespace(" ".join(parts), preserve_newlines=False)
@@ -225,6 +225,7 @@ def _extract_with_pymupdf(
     *,
     y_tolerance: float = 3.0,
 ) -> list[list[TextLine]]:
+    """Extract positioned text spans per page using PyMuPDF and reconstruct visual lines."""
     import pymupdf as fitz
 
     if isinstance(source, (str, Path)):
@@ -284,6 +285,7 @@ def _extract_with_pypdf(
     *,
     y_tolerance: float = 3.0,
 ) -> list[list[TextLine]]:
+    """Extract positioned text spans per page using pypdf and reconstruct visual lines."""
     import io
     from pypdf import PdfReader
 
@@ -316,6 +318,7 @@ def _extract_with_pypdf(
         spans: list[SpanFragment] = []
 
         def visitor_body(text: str, cm: list[float], tm: list[float], font_dict: dict | None, font_size: float) -> None:
+            """Collect positioned text spans and font metadata from pypdf's text visitor callback."""
             if not text or not text.strip():
                 return
             # Compute true device/page coordinates by combining text matrix (tm) with current transformation matrix (cm)
@@ -401,7 +404,21 @@ def ingest_pdf(
     strip_running_headers: bool = True,
     backend: str = "auto",
 ) -> list[TextLine]:
-    """Ingest a PDF file, bytes, or stream into normalized TextLine objects."""
+    """Ingest a PDF file, bytes, or stream into normalized :class:`TextLine` objects.
+
+    Args:
+        source: Path to a PDF file, raw PDF bytes, or a readable binary stream.
+        y_tolerance: Vertical coordinate tolerance (in points) for clustering spans into lines.
+        strip_running_headers: Whether to remove repeated page headers/footers and page numbers.
+        backend: PDF extraction backend (``"auto"``, ``"pypdf"``, or ``"pymupdf"``).
+
+    Returns:
+        Flattened list of :class:`TextLine` objects across all pages with footnote and
+        typography heading annotations.
+
+    Raises:
+        ValueError: If ``backend`` is unknown or no supported PDF backend is available.
+    """
     page_lines: list[list[TextLine]] | None = None
 
     if backend in ("auto", "pypdf"):
