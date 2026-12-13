@@ -109,7 +109,7 @@ def reconstruct_lines_from_spans(
                 if parts and parts[-1].endswith(piece):
                     continue
             parts.append(piece)
-            raw_parts.append(s.text.strip("\r\n"))
+            raw_parts.append(s.text.strip())
             prev_x1 = s.x1 if s.x1 > s.x0 else s.x0 + len(piece) * 4.0
 
         line_text = normalize_unicode_and_whitespace(" ".join(parts), preserve_newlines=False)
