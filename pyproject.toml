@@ -16,6 +16,10 @@ pdf = ["pypdf>=4.0"]
 pymupdf = ["pymupdf>=1.23"]
 dev = ["pytest>=7.0", "pymupdf>=1.23"]
 
+[project.urls]
+Documentation = "https://pdf-schema-parsing.readthedocs.io/"
+Repository = "https://github.com/stephenhky/PDFSchemaParsing"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
