@@ -12,8 +12,8 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 project = "PDFSchemaParsing"
 author = "PDFSchemaParsing Contributors"
 copyright = "2026, PDFSchemaParsing Contributors"
-release = "0.0.2"
-version = "0.0.2"
+release = "0.0.3"
+version = "0.0.3"
 
 extensions = [
     "sphinx.ext.autodoc",

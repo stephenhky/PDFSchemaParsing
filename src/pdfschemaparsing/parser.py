@@ -257,6 +257,7 @@ class SchemaParser:
             strip_numbering=self.schema.strip_numbering,
             max_header_words=self.schema.max_header_words,
             max_header_chars=self.schema.max_header_chars,
+            allow_paragraph_start_headers=self.schema.allow_paragraph_start_headers,
         )
 
         # Check required sections
@@ -309,6 +310,7 @@ class SchemaParser:
                     strip_numbering=self.schema.strip_numbering,
                     max_header_words=self.schema.max_header_words,
                     max_header_chars=self.schema.max_header_chars,
+                    allow_paragraph_start_headers=self.schema.allow_paragraph_start_headers,
                 )
                 if sub_Matches:
                     lead_end = sub_Matches[0].start_line_idx
