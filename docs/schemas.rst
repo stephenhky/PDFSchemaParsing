@@ -20,6 +20,7 @@ from a dictionary, list, JSON string, or JSON file path via
          "capture_preamble": True,
          "include_missing": False,
          "on_missing_required": "raise",
+         "allow_paragraph_start_headers": False,
          "sections": [
              {"title": "Abstract", "required": True},
              {
@@ -99,3 +100,19 @@ Sections marked ``required=True`` are checked during segmentation. Control behav
 * ``"raise"`` (default): Raises :exc:`~pdfschemaparsing.MissingRequiredSectionError`.
 * ``"warn"``: Emits :exc:`~pdfschemaparsing.MissingRequiredSectionWarning`.
 * ``"ignore"``: Continues silently.
+
+Paragraph-Start (Run-In) Headings
+---------------------------------
+
+By default, inline headings require a delimiter such as a colon or dash
+(e.g., ``**Abstract:** This paper...``). If your documents use run-in headings
+that simply start a paragraph without a colon (e.g., ``Abstract This paper...``
+or ``1. Introduction In recent years...``), set ``allow_paragraph_start_headers=True``
+on :class:`~pdfschemaparsing.DocumentSchema` (or in the schema config dict):
+
+.. code-block:: python
+
+   schema = {
+       "allow_paragraph_start_headers": True,
+       "sections": ["Abstract", "Introduction", "Conclusion"],
+   }

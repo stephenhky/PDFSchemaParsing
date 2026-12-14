@@ -9,7 +9,7 @@ A resilient, schema-driven Python parser for **PDF** and **Markdown** documents.
 - **Resilient to Layout Shifts**:
   - **Y-Tolerance Line Reconstruction (PDF)**: Groups horizontally scattered words into visual lines even when vertical coordinates jitter ($\pm 3\text{ pt}$).
   - **Multi-Line Wrapped Headings**: Detects headings wrapped across two lines.
-  - **Inline Headings**: Splits bold/delimited inline headers (`**Abstract:** This study...`) into the matched section and its body text.
+  - **Inline & Paragraph-Start Headings**: Splits bold/delimited inline headers (`**Abstract:** This study...`) into the matched section and its body text, and optionally matches delimiter-free paragraph-start headings (`Abstract This study...`) when `allow_paragraph_start_headers=True` is passed in the schema config.
   - **Running Header & Footer Removal (PDF)**: Strips repeated page headers/footers and standalone page numbers across multi-page PDFs.
   - **Footnote Filtering & Extraction**: Automatically excludes Markdown and bottom-of-page PDF footnotes (and inline `[^id]` references) from main section inner texts, and provides `parser.extract_footnotes(...)` / `extract_footnotes(...)` to retrieve them separately.
   - **Consecutive Repeating Sections**: Supports consecutive headings (`"Chapter 1"`, `"Chapter 2"`, `"Chapter III - Applications"`, etc.) sharing the same subsections via placeholder syntax (`"Chapter {n}"` / `"Chapter *"`) or `repeatable=True`.

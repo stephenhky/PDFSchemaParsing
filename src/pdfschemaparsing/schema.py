@@ -153,6 +153,7 @@ class DocumentSchema:
     on_missing_required: str = "raise"
     y_tolerance: float = 3.0
     strip_running_headers: bool = True
+    allow_paragraph_start_headers: bool = False
 
     def __post_init__(self) -> None:
         """Validate schema options and coerce section entries into :class:`SectionSpec` objects."""
@@ -238,6 +239,9 @@ class DocumentSchema:
                     on_missing_required=str(source.get("on_missing_required", "raise")),
                     y_tolerance=float(source.get("y_tolerance", 3.0)),
                     strip_running_headers=bool(source.get("strip_running_headers", True)),
+                    allow_paragraph_start_headers=bool(
+                        source.get("allow_paragraph_start_headers", False)
+                    ),
                 )
             # Support shorthand dict mapping: {"Section Title": ["Alias 1", "Alias 2"]}
             inferred_sections: list[SectionSpec] = []

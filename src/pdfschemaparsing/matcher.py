@@ -15,6 +15,12 @@ _INLINE_HEADER_SPLIT_RE = re.compile(
     r"^\s*(?:#{1,6}\s*)?(?:\*{1,3}|_{1,3})?([^:\u2013\u2014\n]{2,60}?)\s*(?::|\u2014|\u2013|--)(?:\*{1,3}|_{1,3})?\s+(.+)$"
 )
 
+# Sentence-ending punctuation (optionally followed by closing quotes/brackets)
+_SENTENCE_END_RE = re.compile(r"""[.!?:]["'\u201d\u2019)\]]*$""")
+
+# Leading standalone separator left at the start of a paragraph-start remainder (e.g. "- We used...")
+_LEADING_REMAINDER_SEP_RE = re.compile(r"^[:\-\u2013\u2014]+\s+")
+
 
 @dataclass
 class HeaderMatch:
@@ -25,7 +31,7 @@ class HeaderMatch:
     end_line_idx: int  # Inclusive line index consumed by the header (can be start_line_idx + 1 for wrapped headers)
     matched_header: str
     score: float
-    match_type: str  # "exact", "regex", "fuzzy", "inline", "repeatable"
+    match_type: str  # "exact", "regex", "fuzzy", "inline", "repeatable", "paragraph_start"
     inline_remainder: str | None = None
     resolved_title: str | None = None
     original_heading: str | None = None
@@ -282,6 +288,121 @@ def _collect_descendant_specs(specs: list[SectionSpec]) -> list[SectionSpec]:
     return descendants
 
 
+def _is_paragraph_start_line(
+    lines: list[TextLine],
+    idx: int,
+    matches: list[HeaderMatch],
+) -> bool:
+    """Return True if `lines[idx]` begins a paragraph (as opposed to a mid-paragraph wrapped line)."""
+    if idx == 0:
+        return True
+    prev = lines[idx - 1]
+    if prev.is_blank or prev.is_decorative_rule or prev.is_footnote or prev.in_code_block:
+        return True
+    if matches and matches[-1].end_line_idx == idx - 1 and not matches[-1].inline_remainder:
+        return True
+    if _SENTENCE_END_RE.search(prev.text.rstrip()):
+        curr_stripped = lines[idx].text.lstrip(" \t*_`")
+        if curr_stripped and not curr_stripped[0].islower():
+            return True
+    return False
+
+
+def _has_balanced_inline_markdown(text: str) -> bool:
+    """Return True if inline Markdown emphasis/code markers in `text` are balanced."""
+    if text.count("`") % 2 != 0:
+        return False
+    if text.count("**") % 2 != 0:
+        return False
+    if text.count("__") % 2 != 0:
+        return False
+    rem_star = text.replace("**", "")
+    if rem_star.count("*") % 2 != 0:
+        return False
+    rem_under = text.replace("__", "")
+    boundary_underscores = len(re.findall(r"(?:^|\s)_|_(?:\s|$|[.,:;!?])", rem_under))
+    if boundary_underscores % 2 != 0:
+        return False
+    return True
+
+
+def _match_paragraph_start_header(
+    line: TextLine,
+    line_idx: int,
+    active_targets: list[_CompiledSectionTarget],
+    *,
+    strip_numbering: bool,
+    fuzzy_threshold: float,
+    max_header_words: int,
+    max_header_chars: int,
+) -> HeaderMatch | None:
+    """Match a section heading that appears at the start of a paragraph without requiring a colon."""
+    tokens = list(re.finditer(r"\S+", line.text))
+    if len(tokens) < 2:
+        return None
+
+    max_k = min(len(tokens) - 1, max_header_words)
+    best_exact: tuple[int, SectionSpec, float, str | None, str, str] | None = None
+    first_pattern_or_rep: tuple[int, SectionSpec, float, str | None, str, str] | None = None
+
+    for k in range(1, max_k + 1):
+        prefix_candidate = line.text[: tokens[k - 1].end()].strip()
+        if len(prefix_candidate) > max_header_chars:
+            break
+        if prefix_candidate.endswith((",", ";")):
+            continue
+        if not _has_balanced_inline_markdown(prefix_candidate):
+            continue
+
+        remainder_text = line.text[tokens[k].start() :].strip()
+        if not remainder_text:
+            continue
+
+        res = _match_text_against_targets(
+            prefix_candidate,
+            active_targets,
+            strip_numbering=strip_numbering,
+            fuzzy_threshold=max(fuzzy_threshold, 0.90),
+            allow_fuzzy=False,
+        )
+        if res is None:
+            continue
+
+        spec_p, score_p, mtype_p, resolved_p = res
+        cleaned_remainder = _LEADING_REMAINDER_SEP_RE.sub("", remainder_text).strip()
+        if not cleaned_remainder:
+            continue
+
+        if mtype_p == "exact":
+            best_exact = (k, spec_p, score_p, resolved_p, prefix_candidate, cleaned_remainder)
+        elif first_pattern_or_rep is None:
+            first_pattern_or_rep = (k, spec_p, score_p, resolved_p, prefix_candidate, cleaned_remainder)
+
+    winner = best_exact or first_pattern_or_rep
+    if winner is None:
+        return None
+
+    win_k, spec_w, score_w, resolved_w, prefix_w, remainder_w = winner
+    raw_source = (line.raw_text or line.text).strip()
+    raw_tokens = list(re.finditer(r"\S+", raw_source))
+    orig_prefix = (
+        raw_source[: raw_tokens[win_k - 1].end()].strip()
+        if len(raw_tokens) >= win_k
+        else prefix_w
+    )
+    return HeaderMatch(
+        spec=spec_w,
+        start_line_idx=line_idx,
+        end_line_idx=line_idx,
+        matched_header=prefix_w,
+        original_heading=orig_prefix,
+        score=score_w,
+        match_type="paragraph_start",
+        inline_remainder=remainder_w,
+        resolved_title=resolved_w,
+    )
+
+
 def find_section_matches(
     lines: list[TextLine],
     specs: list[SectionSpec],
@@ -291,6 +412,7 @@ def find_section_matches(
     strip_numbering: bool = True,
     max_header_words: int = 15,
     max_header_chars: int = 120,
+    allow_paragraph_start_headers: bool = False,
 ) -> list[HeaderMatch]:
     """Scan a sequence of TextLines and identify section boundaries matching `specs`.
 
@@ -489,6 +611,24 @@ def find_section_matches(
                             inline_remainder=remainder_text,
                             resolved_title=resolved_in,
                         )
+
+        # 4. Optional paragraph-start header (e.g., "Abstract This paper..." or "**Methods** We used...")
+        #    when explicitly enabled via `allow_paragraph_start_headers=True`.
+        if (
+            chosen is None
+            and allow_paragraph_start_headers
+            and line.heading_level is None
+            and _is_paragraph_start_line(lines, i, matches)
+        ):
+            chosen = _match_paragraph_start_header(
+                line,
+                i,
+                active_targets,
+                strip_numbering=strip_numbering,
+                fuzzy_threshold=fuzzy_threshold,
+                max_header_words=max_header_words,
+                max_header_chars=max_header_chars,
+            )
 
         if chosen is not None:
             matches.append(chosen)
